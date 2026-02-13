@@ -80,7 +80,7 @@ public class LeasingContractService {
     /**
      * Форматтер для отображения денежных значений.
      */
-    private final DecimalFormat df = new DecimalFormat("0.00");
+    private final DecimalFormat df = new DecimalFormat("#,##0.00");
 
     /**
      * Создаёт экземпляр сервиса лизинговых договоров.

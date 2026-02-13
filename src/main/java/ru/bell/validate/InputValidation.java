@@ -67,9 +67,25 @@ public class InputValidation {
      * @return {@code true}, если ФИО корректно, иначе {@code false}
      */
     public static boolean customerValidation(String customer) {
-        if (customer == null) return false;
-        return customer.trim()
-                .matches("^[А-Яа-яЁё]+\\s+[А-Яа-яЁё]+\\s+[А-Яа-яЁё]+$");
+        if (customer == null) {
+            System.out.println("ФИО не может быть пустым");
+            return false;
+        }
+
+        String value = customer.trim();
+
+        // Проверка на латинские символы
+        if (value.matches(".*[A-Za-z].*")) {
+            System.out.println("Ввод английских символов запрещён. Используйте кириллицу");
+            return false;
+        }
+
+        // Проверяем формат ФИО (3 слова на кириллице)
+        if (!value.matches("^[А-Яа-яЁё]+\\s+[А-Яа-яЁё]+\\s+[А-Яа-яЁё]+$")) {
+            System.out.println("ФИО должно состоять из трёх слов на кириллице (Фимилия Имя Отчество");
+            return false;
+        }
+        return true;
     }
 
     /**

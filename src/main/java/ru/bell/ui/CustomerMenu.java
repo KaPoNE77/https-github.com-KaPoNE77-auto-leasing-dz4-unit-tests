@@ -7,8 +7,7 @@ import java.util.List;
 import java.util.Scanner;
 
 import static ru.bell.constant.Constants.NOT_FOUND_REPEAT;
-import static ru.bell.validate.InputValidation.passportValidation;
-import static ru.bell.validate.InputValidation.phoneValidation;
+import static ru.bell.validate.InputValidation.*;
 
 /**
  * Консольное меню для работы с клиентами.
@@ -140,6 +139,10 @@ public class CustomerMenu {
 
             System.out.println("ФИО: ");
             String name = scanner.nextLine().trim();
+            if (!customerValidation(name)) {
+                contextForAddCustomer();
+                return;
+            }
             if (name.isBlank()) {
                 System.out.println("ФИО введено некорректно");
                 continue;

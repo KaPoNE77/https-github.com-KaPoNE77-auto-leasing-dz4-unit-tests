@@ -128,7 +128,7 @@ public class Car {
      *
      * @return the year
      */
-    public int getYear() {
+    public Integer getYear() {
         return year;
     }
 
