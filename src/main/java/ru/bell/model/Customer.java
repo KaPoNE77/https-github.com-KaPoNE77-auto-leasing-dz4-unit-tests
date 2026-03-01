@@ -13,7 +13,7 @@ public class Customer {
     /**
      * Уникальный идентификатор клиента.
      */
-    private int id;
+    private long id;
 
     /**
      * Полное имя клиента.
@@ -39,23 +39,38 @@ public class Customer {
     /**
      * Создаёт объект клиента с указанными параметрами.
      *
-     * @param id       уникальный идентификатор клиента
+     * //@param id       уникальный идентификатор клиента
      * @param name     имя клиента
      * @param passport паспортные данные
      * @param phone    номер телефона
      */
-    public Customer(int id, String name, String passport, String phone) {
+    public Customer(String name, String passport, String phone) {
         this.id = id;
         this.name = name;
         this.passport = passport;
         this.phone = phone;
     }
 
+
     /**
      * Возвращает идентификатор клиента.
      */
-    public int getId() {
+//    public int getId() {
+//        return id;
+//    }
+    public long getId() {
         return id;
+    }
+
+    /**
+     * Устанавливает id клиента
+     * @param id {@code id-клиента}
+     */
+//    //public void setId(int id) {
+//        this.id = id;
+//    }
+    public void setId(long id) {
+        this.id = id;
     }
 
     /**
@@ -112,7 +127,7 @@ public class Customer {
     @Override
     public String toString() {
         return format(
-                "%d %s %s, %s ",
+                "%d. %s, %s, %s. ",
                 id,
                 name,
                 passport,

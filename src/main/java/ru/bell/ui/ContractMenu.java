@@ -81,10 +81,18 @@ public class ContractMenu {
         }
     }
 
+    /**
+     * Метод ввода первоначального взноса за автомобиль при составлении договора
+     * @return первоначальный взнос
+     */
     private BigDecimal readBigDecimal() {
         try {
-            return new BigDecimal(scanner.nextLine().trim());
-        } catch (Exception e) {
+            String input = scanner.nextLine();
+            if (input == null) return null;
+            input = input.trim().replace(" ", "")
+                    .replace(",", ".");
+            return new BigDecimal(input);
+        } catch (NumberFormatException e) {
             return null;
         }
     }
@@ -122,9 +130,6 @@ public class ContractMenu {
         while (runner) {
             viewContractMenu();
 
-//            int choice = scanner.nextInt();
-//            scanner.nextLine();
-
             Integer choice = readInt();
             if (choice == null) {
                 System.out.println("Введите число");
@@ -138,14 +143,25 @@ public class ContractMenu {
                         break;
                     }
 
-                        System.out.println("Введите один из параметров: id, ФИО, номер телефона");
-                        String paramContract = scanner.nextLine();
-                        Customer customer = customerService.searchForLeasingContract(paramContract);
-                        if (customer == null) break;
+                        Customer customer = null;
+                        while (customer == null) {
+                            System.out.println("Введите один из параметров: ФИО, номер телефона");
+                            String paramContract = scanner.nextLine().trim();
+                            if (paramContract.equals("0")) {
+                                break; // отмена создания договора
+                            }
+
+                            customer = customerService.searchForLeasingContract(paramContract);
+                        }
+                        if (customer == null) {
+                            break; // отменили
+                        }
 
                         System.out.println("Выберите свободный автомобиль по VIN: ");
+                        //carService.getAvailableCars().forEach(System.out::println);
                         carService.getAvailableCars().forEach(System.out::println);
-                        String vinParam = scanner.nextLine();
+                        String vinParam = scanner.nextLine().trim().toUpperCase();
+                        System.out.println(vinParam);
 
                         System.out.println("Вводим срок договора, мес: ");
                         Integer duration = readInt();
@@ -169,23 +185,6 @@ public class ContractMenu {
                         System.out.println("Номер: " + newContract.getNumber());
                         System.out.println("График платежей (аннуитет): "
                                 + leasingContractService.getFirstPayment(newContract));
-
-//                    System.out.println("Введите один из параметров: id, ФИО, номер телефона");
-//                    //viewSearchContractMenu();
-//                    String paramContract = scanner.nextLine();
-//                    Customer customer = customerService.searchForLeasingContract(paramContract);
-//                    System.out.println("Выберите свободный автомобиль по VIN: ");
-//                    carService.getAvailableCars().forEach(System.out::println);
-//                    String vinParam = scanner.nextLine();
-//                    System.out.println("Вводим срок договора, мес: ");
-//                    Integer duration = Integer.parseInt(scanner.nextLine());
-//                    System.out.println("Введите первоначальный взнос по договору");
-//                    BigDecimal downPayment = scanner.nextBigDecimal();
-//                    LeasingContract newContract = leasingContractService.addLeasingContract(vinParam, downPayment, duration, customer);
-//                    System.out.println("Договор создан");
-//                    System.out.println("Номер: " + newContract.getNumber());
-//                    leasingContractService.save();
-//                    System.out.println("График платежей (аннуитет): " + leasingContractService.getFirstPayment());
                     break;
                 case 2:
                     System.out.println("Введите номер договора");
@@ -194,7 +193,7 @@ public class ContractMenu {
                     break;
                 case 3:
                     System.out.println("Введите ФИО клиента: ");
-                    String nameOfCustomer = scanner.nextLine();
+                    String nameOfCustomer = scanner.nextLine().trim();
                     leasingContractService.getHistoryOfContractsForCustomer(nameOfCustomer)
                             .forEach(System.out::println);
                     break;

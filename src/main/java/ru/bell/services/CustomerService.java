@@ -1,17 +1,20 @@
 package ru.bell.services;
 
+import ru.bell.dao.CustomersDao;
 import ru.bell.model.Customer;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Predicate;
 
+import static ru.bell.config.AsyncExecutor.submitIO;
 import static ru.bell.config.AsyncExecutor.submitIo;
+import static ru.bell.db.ConnectionManager.getConnection;
 import static ru.bell.validate.InputValidation.*;
 import static ru.bell.util.JsonFileUtils.readJsonArray;
-import static ru.bell.util.JsonFileUtils.writeJsonArray;
 
 /**
  * Сервис для работы с клиентами.
@@ -26,13 +29,10 @@ import static ru.bell.util.JsonFileUtils.writeJsonArray;
  */
 public class CustomerService {
 
-    private final CopyOnWriteArrayList<Customer> customers = new CopyOnWriteArrayList<>();
+    //private final CopyOnWriteArrayList<Customer> customers = new CopyOnWriteArrayList<>();
     private final AtomicBoolean loaded = new AtomicBoolean(false);
 
-//    /**
-//     * Внутренняя коллекция клиентов.
-//     */
-//    private List<Customer> customers;
+    private final CustomersDao customersDao;
 
     /**
      * Путь к JSON-файлу, содержащему список клиентов.
@@ -46,9 +46,12 @@ public class CustomerService {
      * из JSON-файла.
      */
     public CustomerService() {
+
+        this.customersDao = new CustomersDao(getConnection());
+
         Thread loader = new Thread(() -> {
-            List<Customer> data = readJsonArray(path_to_customer_file, Customer.class);
-            customers.addAll(data);
+//            List<Customer> data = readJsonArray(path_to_customer_file, Customer.class);
+//            customers.addAll(data);
             loaded.set(true);
         }, "customer-loader");
         loader.start();
@@ -90,51 +93,34 @@ public class CustomerService {
             System.out.println("Номер телефона введён некорректно");
             return null;
         }
-        if(existsPassport(passport)) {
+        if(existPassportOrPhone(passport)) {
             System.out.println("Номер паспорта не уникален");
             return null;
         }
-        if (existsPhone(phone)) {
+        if (existPassportOrPhone(phone)) {
             System.out.println("Номер телефона не уникален");
             return null;
         }
 
-        int id = generateId();
+        Customer newCustomer = new Customer(name, passport, phone);
+        Future<Customer> future = saveCustomer(newCustomer);
+        Customer saved;
+        try {
+             saved = future.get();
+        } catch (InterruptedException | ExecutionException e) {
+            throw new RuntimeException(e);
+        }
 
-        Customer newCustomer = new Customer(id, name, passport, phone);
-        customers.add(newCustomer);
-        saveAsync();
-        return newCustomer;
+        return saved;
     }
 
     /**
-     * Генерирует идентификатор клиента.
-     * <p>
-     * Если список клиентов пуст, возвращает {@code 1}.
-     * В противном случае увеличивает на единицу идентификатор
-     * последнего клиента в списке.
-     *
-     * @return новый идентификатор клиента
+     * Метод для проверки наличия паспорта или телефона
+     * @param value - параметр паспорта или телефона
+     * @return {@code Boolean}
      */
-    private int generateId() {
-        if (!ensureLoadedOrMessage()) return 1;
-//        if (customers.isEmpty()) {
-//            return 1;
-//        } else {
-//            return customers.getLast().getId() + 1;
-//        }
-        return customers.stream()
-                .mapToInt(Customer::getId).max().orElse(0) + 1;
-    }
-
-    public boolean existsPassport(String passport) {
-        if (!ensureLoadedOrMessage()) return false;
-        return customers.stream().anyMatch(c -> c.getPassport().equals(passport));
-    }
-
-    public boolean existsPhone(String phone) {
-        if (!ensureLoadedOrMessage()) return false;
-        return customers.stream().anyMatch(c -> c.getPhone().equals(phone));
+    public boolean existPassportOrPhone(String value) {
+        return customersDao.findByPassportAndPhone(value).isPresent();
     }
 
     /**
@@ -147,7 +133,7 @@ public class CustomerService {
      */
     public List<Customer> viewCustomers() {
         if (!ensureLoadedOrMessage()) return List.of();
-        return List.copyOf(customers);
+        return List.copyOf(customersDao.showAllCustomers());
     }
 
     /**
@@ -169,22 +155,30 @@ public class CustomerService {
         if (!ensureLoadedOrMessage()) return null;
 
         if (idValidation(parameter)) {
-            return findCustomer(
-                    c -> c.getId() == Integer.parseInt(parameter),
-                    "Клиент с таким ID не найден"
-            );
+            return findCustomer(parameter, "Клиент с таким ID не найден");
         }
+
+        if (phoneValidation(parameter) || passportValidation(parameter)) {
+            return findCustomer(parameter, "Клиент с таким телефоном или паспортом не найден");
+        }
+
+        // Проверяем однофамильцев
         if (customerValidation(parameter)) {
-            return findCustomer(
-                    c -> c.getName().equals(parameter),
-                    "Клиент с таким ФИО не найден"
-            );
-        }
-        if (phoneValidation(parameter)) {
-            return findCustomer(
-                    c -> c.getPhone().equals(parameter),
-                    "Клиент с таким телефоном не найден"
-            );
+            List<Customer> sameName = customersDao.findByFio(parameter);
+
+            if (sameName.size() == 1) {
+                return sameName.getFirst();
+            }
+
+            if (sameName.size() == 0) {
+                 System.out.println("Клиент с таким ФИО не найден");
+                 return null;
+            }
+
+            // выводим сообщение, что есть однофамильцы и просим уточнение телефона
+            System.out.println("Найдено несколько клиентов с таким ФИО. Уточните по телефону: ");
+            sameName.forEach(System.out::println);
+            return null;
         }
 
         System.out.println("Некорректный ввод");
@@ -192,23 +186,19 @@ public class CustomerService {
     }
 
     /**
-     * Выполняет поиск клиента по заданному предикату.
-     *
-     * @param predicate        условие поиска
-     * @param notFoundMessage  сообщение, выводимое в консоль,
-     *                         если клиент не найден
-     * @return найденный клиент либо {@code null}
+     * Поиск клиента по заданному параметру
+     * @param value {@code значение поиска}
+     * @param notFoundMessage {@code сообщение}
+     * @return {@link Customer}
      */
-    private Customer findCustomer(Predicate<Customer> predicate, String notFoundMessage) {
-        Customer customer = customers.stream()
-                .filter(predicate)
-                .findFirst()
-                .orElse(null);
+    private Customer findCustomer(String value, String notFoundMessage) {
+        Optional<Customer> customerOpt = customersDao.findByPassportAndPhone(value);
 
-        if (customer == null) {
+        if (customerOpt.isEmpty()) {
             System.out.println(notFoundMessage);
+            return null;
         }
-        return customer;
+        return customerOpt.get();
     }
 
     /**
@@ -226,45 +216,25 @@ public class CustomerService {
      */
     public List<Customer> searchCustomer(String input) {
         if (!ensureLoadedOrMessage()) return List.of();
-        if (input ==null || input.isBlank()) return List.of();
+        if (input == null || input.isBlank()) return List.of();
 
         String[] parts = input.trim().split("\\s+");
-        String passport = null;
+        String phone = null;
         List<String> nameParts = new ArrayList<>();
 
         for (String part : parts) {
             if (part.matches("\\d+")) {
-                passport = part;
+                phone = part;
             } else {
                 nameParts.add(part.toLowerCase());
             }
         }
 
-        final String finalPassport = passport;
-        final List<String> finalNameParts = List.copyOf(nameParts);
-
-        return customers.stream()
-                .filter(c -> {
-                    boolean passportMatch = finalPassport == null || finalPassport.equals(c.getPassport());
-                    String customerName = c.getName().toLowerCase();
-                    boolean nameMatch = finalNameParts.isEmpty() || finalNameParts.stream()
-                            .allMatch(customerName::contains);
-
-                    return passportMatch && nameMatch;
-                })
-                .toList();
+        return phone != null ? List.of(customersDao.findByPassportAndPhone(input).get())
+                : customersDao.findByFio(input);
     }
 
-    public void saveAsync() {
-        submitIo(() -> writeJsonArray(path_to_customer_file, List.copyOf(customers)));
-    }
-
-    /**
-     * Возвращает внутренний список клиентов без копирования.
-     *
-     * @return изменяемый список клиентов
-     */
-    public List<Customer> getCustomers() {
-        return customers;
+    public Future<Customer> saveCustomer(Customer customer) {
+        return submitIO(() -> customersDao.addCustomer(customer));
     }
 }

@@ -4,12 +4,8 @@ import ru.bell.model.Payment;
 import ru.bell.services.LeasingContractService;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.text.DecimalFormat;
 import java.util.List;
 import java.util.Scanner;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static ru.bell.constant.Constants.NOT_FOUND_REPEAT;
@@ -26,7 +22,7 @@ import static ru.bell.util.FormatUtils.formatRubleWithCents;
  * Взаимодействие с бизнес-логикой осуществляется
  * через {@link LeasingContractService}.
  */
-public class PaymentsMenu {
+public class PaymentMenu {
 
     /**
      * Сканер для чтения пользовательского ввода из консоли.
@@ -43,7 +39,7 @@ public class PaymentsMenu {
      *
      * @param leasingContractService сервис лизинговых договоров
      */
-    public PaymentsMenu(LeasingContractService leasingContractService) {
+    public PaymentMenu(LeasingContractService leasingContractService) {
         this.leasingContractService = leasingContractService;
     }
 

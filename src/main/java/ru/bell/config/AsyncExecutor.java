@@ -10,6 +10,10 @@ public final class AsyncExecutor {
     // один поток для записи, чтобы не было гонки при сохранении в 1 файл
     private static final ExecutorService IO_POOL = Executors.newSingleThreadExecutor();
 
+    public static <T> Future<T> submitIO(Callable<T> task) {
+        return IO_POOL.submit(task);
+    }
+
     // Пул дял бизнес-заадч (платежи и т.п.)
     public static final ExecutorService WORK_POOL = Executors.newFixedThreadPool(2);
 

@@ -60,10 +60,10 @@ public class DatabaseInitializer implements Runnable {
             //customer
             stmt.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS customers (
-                        id SERIAL PRIMARY KEY,
+                        id BIGSERIAL PRIMARY KEY,
                         name VARCHAR(50) NOT NULL,
                         passport VARCHAR(15) UNIQUE NOT NULL,
-                        phone VARCHAR(15)
+                        phone VARCHAR(15) UNIQUE NOT NULL
                     );
                     """);
 
@@ -76,13 +76,12 @@ public class DatabaseInitializer implements Runnable {
                                         model VARCHAR(20) NOT NULL,
                                         year INT NOT NULL,
                                         price DECIMAL(12,2) NOT NULL,
-                                        statusAboutLeasing VARCHAR(50) DEFAULT 'AVAILABLE'
+                                        statusAboutLeasing VARCHAR(50) DEFAULT 'AVAILABLE_FOR_LEASING'
                                     );
                     """);
             //payments
             stmt.executeUpdate("""
                                     CREATE TABLE IF NOT EXISTS payments (
-                                        id SERIAL PRIMARY KEY,
                                         number_contract INT NOT NULL,
                                         payment_number INTEGER NOT NULL,
                                         amount DECIMAL(12,2) NOT NULL,

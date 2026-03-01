@@ -18,9 +18,13 @@ public class ConnectionManager {
     private ConnectionManager() {}
 
     // Подключение к рабочей БД
-    public static Connection getConnection() throws SQLException {
-        String url = "jdbc:postgresql://" + HOST + ":" + PORT + "/" + TARGET_DB;
-        return DriverManager.getConnection(url, USER, PASSWORD);
+    public static Connection getConnection() {
+        try {
+            String url = "jdbc:postgresql://" + HOST + ":" + PORT + "/" + TARGET_DB;
+            return DriverManager.getConnection(url, USER, PASSWORD);
+        } catch (SQLException e) {
+            throw new RuntimeException("Подключение не выполнено: " + e);
+        }
     }
 
     // Подключение к системной БД для проверки существования autoleasing
@@ -33,23 +37,4 @@ public class ConnectionManager {
         return TARGET_DB;
     }
 
-
-
-
-//    //Подключение к БД postgres
-//    public static Connection getSystemConnection() {
-//        Connection connection = null;
-//        String url = "";
-//        try {
-//            url = DB_URL + HOST + ":" + PORT + "/" + TARGET_DB;
-//            connection = DriverManager.getConnection(url, ADMIN_USER, ADMIN_PASSWORD);
-//        } catch (SQLException e) {
-//            e.printStackTrace();
-//        }
-//        return connection;
-//    }
-//
-//    public static String getTargetDbName() {
-//        return TARGET_DB;
-//    }
 }

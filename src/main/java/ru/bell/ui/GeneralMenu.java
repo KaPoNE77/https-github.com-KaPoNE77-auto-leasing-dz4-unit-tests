@@ -117,7 +117,7 @@ public class GeneralMenu {
                     new ContractMenu(carService,customerService,leasingContractService).contractMenu();
                     break;
                 case 4:
-                    new PaymentsMenu(leasingContractService).paymentMenu();
+                    new PaymentMenu(leasingContractService).paymentMenu();
                     break;
                 case 0:
                     System.out.println("Выходим из приложения.");

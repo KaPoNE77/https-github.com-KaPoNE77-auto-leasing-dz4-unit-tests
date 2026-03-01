@@ -73,9 +73,8 @@ public class LeasingContract {
      * @param rate         процентная ставка
      * @param car          автомобиль
      * @param customer     клиент
-     * @param payments     список платежей
      */
-    public LeasingContract(Integer number, Integer duration, BigDecimal downPayment, Integer rate, Car car, Customer customer, List<Payment> payments) {
+    public LeasingContract(Integer number, Integer duration, BigDecimal downPayment, Integer rate, Car car, Customer customer) {
         this.number = number;
         this.duration = duration;
         this.downPayment = downPayment;
@@ -83,7 +82,6 @@ public class LeasingContract {
         this.leasingContractStatus = LeasingContractStatus.ACTIVE;
         this.car = car;
         this.customer = customer;
-        this.payments = payments;
     }
 
     /**
@@ -234,14 +232,15 @@ public class LeasingContract {
      * Метод peekNextPayment() без изменения статуса платежа
      * @return возвращаем первый неоплаченный платёж
      */
-    public Payment peekNextPayment() {
-        if (payments == null) return null;
-
-        return payments.stream()
-                .filter(p -> p.getStatus() == PaymentStatus.UNPAID)
-                .findFirst()
-                .orElse(null);
-    }
+//    public Payment peekNextPayment() {
+////        if (payments == null) return null;
+////
+////        return payments.stream()
+////                .filter(p -> p.getStatus() == PaymentStatus.UNPAID)
+////                .findFirst()
+////                .orElse(null);
+//
+//    }
 
     /**
      * Оплачивает следующий неоплаченный платёж.
@@ -252,9 +251,10 @@ public class LeasingContract {
      * @return оплаченный платёж
      * @throws IllegalStateException если все платежи уже оплачены
      */
-    public Payment payNextPayment() {
+    public Payment payNextPayment(Payment payment) {
 
-        Payment payment = peekNextPayment();
+//        Payment payment = peekNextPayment();
+//        Payment payment = pa;
         if (payment == null) return null;
         payment.setStatus(PaymentStatus.PAID);
         return payment;

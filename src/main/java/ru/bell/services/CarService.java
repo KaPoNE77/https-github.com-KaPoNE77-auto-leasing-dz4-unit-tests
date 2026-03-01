@@ -1,20 +1,19 @@
 package ru.bell.services;
 
 import ru.bell.constant.CarStatus;
+import ru.bell.dao.CarsDao;
 import ru.bell.model.Car;
 //import ru.bell.repo.CarRepo;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static ru.bell.config.AsyncExecutor.submitIo;
-import static ru.bell.config.AsyncExecutor.submitIo;
+import static ru.bell.db.ConnectionManager.getConnection;
 import static ru.bell.validate.InputValidation.vinValidation;
 import static ru.bell.util.JsonFileUtils.readJsonArray;
-import static ru.bell.util.JsonFileUtils.writeJsonArray;
 
 /**
  * Сервис для работы с автомобилями.
@@ -30,8 +29,10 @@ import static ru.bell.util.JsonFileUtils.writeJsonArray;
  */
 public class CarService {
 
-    private final CopyOnWriteArrayList<Car> cars = new CopyOnWriteArrayList<>();
+//    private final CopyOnWriteArrayList<Car> cars = new CopyOnWriteArrayList<>();
     private final AtomicBoolean loaded = new AtomicBoolean(false);
+
+    private final CarsDao carsDao;
 
     /**
      * Путь к JSON-файлу, содержащему список автомобилей.
@@ -46,12 +47,14 @@ public class CarService {
      */
     public CarService() {
 
+        this.carsDao = new CarsDao(getConnection());
+
         // Thread + Runnable (по заданию)
         Thread loader = new Thread(new Runnable() {
             @Override
             public void run() {
-                List<Car> data = readJsonArray(path_to_car_file, Car.class);
-                cars.addAll(data);
+//                List<Car> data = readJsonArray(path_to_car_file, Car.class);
+//                cars.addAll(data);
                 loaded.set(true);
             }
         }, "cars-loader");
@@ -70,17 +73,28 @@ public class CarService {
         return true;
     }
 
+    /**
+     * Проверяем существование автомобиля по введёному VIN
+     * @param vin - VIN авто
+     * @return true, если авто найден
+     */
     public boolean existsVin(String vin) {
         if (!ensureLoadedOrMessage()) return false;
-        return cars.stream().anyMatch(c -> c.getVin().equals(vin));
+        return carsDao.findByVin(vin).isPresent();
     }
 
-    public Optional<Car> findByVin(String vin) {
+//    public Optional<Car> findByVin(String vin) {
+//        if (!ensureLoadedOrMessage()) return Optional.empty();
+//        if (!vinValidation(vin)) return Optional.empty();
+//        return cars.stream()
+//                .filter(c -> c.getVin().equals(vin))
+//                .findFirst();
+//    }
+
+    public Optional<Car> getCarByVin(String vin) {
         if (!ensureLoadedOrMessage()) return Optional.empty();
         if (!vinValidation(vin)) return Optional.empty();
-        return cars.stream()
-                .filter(c -> c.getVin().equals(vin))
-                .findFirst();
+        return carsDao.findByVin(vin);
     }
 
     /**
@@ -110,8 +124,7 @@ public class CarService {
         }
 
         Car newCar = new Car(vin, brand, model, year, price);
-        cars.add(newCar);
-        saveAsync();
+        saveCar(newCar);
         return newCar;
     }
 
@@ -125,7 +138,7 @@ public class CarService {
      */
     public List<Car> viewCars() {
         if (!ensureLoadedOrMessage()) return List.of();
-        return List.copyOf(cars);
+        return List.copyOf(carsDao.returnAllCars());
     }
 
     /**
@@ -144,44 +157,32 @@ public class CarService {
         if (!ensureLoadedOrMessage()) return List.of();
         if (parameter == null || parameter.isBlank()) return List.of();
 
-        String[] p = parameter.trim().split("\\s+");
-        return cars.stream()
-                .filter(car ->
-                        p.length == 1 &&
-                        (p[0].equalsIgnoreCase(car.getBrand())
-                         || p[0].equalsIgnoreCase(car.getModel())
-                         || p[0].equals(String.valueOf(car.getYear())))
-                        ||
-                        p.length == 3 &&
-                        p[0].equalsIgnoreCase(car.getBrand())
-                        && p[1].equalsIgnoreCase(car.getModel())
-                        && p[2].equals(String.valueOf(car.getYear()))
-                )
-                .toList();
+        return carsDao.searchCars(parameter.trim());
     }
 
-    public boolean checkStatusOfCar(String vin) {
-        if (!ensureLoadedOrMessage()) return false;
-        return cars.stream()
-                .anyMatch(car -> car.getVin().equals(vin)
-                && car.getStatusAboutLeasing() == CarStatus.AVAILABLE_FOR_LEASING);
-    }
-
+    /**
+     * Меняем статус найденного по VIN авто на статус В лизинге
+     * @param vin - VIN авто
+     */
     public void setLeasingStatus(String vin) {
         if (!ensureLoadedOrMessage()) return;
-        synchronized (cars) {
-            Car car = findByVin(vin).orElse(null);
+
+            Car car = carsDao.findByVin(vin).orElse(null);
             if (car == null) {
                 System.out.println("Автомобиль с таким vin не найден");
                 return;
             }
             car.setStatusAboutLeasing(CarStatus.IN_LEASING);
-        }
-        saveAsync();
+
+        saveVinAndStatus(vin, car.getStatusAboutLeasing().name());
+    }
+
+    public void returnToAvailableAsync(String vin) {
+        submitIo(() -> returnToAvailable(vin));
     }
 
     public void returnToAvailable(String vin) {
-        if (!ensureLoadedOrMessage()) return;
+        //if (!ensureLoadedOrMessage()) return;
         if (vin == null || vin.isBlank()) {
             System.out.println("Некорректный VIN");
             return;
@@ -189,8 +190,7 @@ public class CarService {
 
         boolean updated = false;
 
-        synchronized (cars) {
-            Car car = findByVin(vin).orElse(null);
+            Car car = carsDao.findByVin(vin).orElse(null);
             if (car == null) {
                 System.out.println("Автомобиль с таким VIN не найден");
                 return;
@@ -199,100 +199,19 @@ public class CarService {
                 car.setStatusAboutLeasing(CarStatus.AVAILABLE_FOR_LEASING);
                 updated = true;
             }
-        }
+
         if (updated) {
-            saveAsync();
+            saveVinAndStatus(vin, CarStatus.AVAILABLE_FOR_LEASING.name());
         }
     }
 
-    public void saveAsync() {
-        submitIo(() -> writeJsonArray(path_to_car_file, List.copyOf(cars)));
+    public void saveVinAndStatus(String vin, String status) {
+        submitIo(() -> carsDao.updateStatusLeasing(vin, status));
     }
-//    /**
-//     * Выполняет поиск автомобиля по VIN-номеру.
-//     * <p>
-//     * Если VIN некорректен или автомобиль не найден,
-//     * выводит сообщение в консоль и возвращает пустой объект {@link Car}.
-//     *
-//     * @param vin VIN-номер автомобиля
-//     * @return найденный автомобиль либо новый пустой объект {@link Car}
-//     */
-//    public Car searchCarFromVin (String vin) {
-//
-//        if (vinValidation(vin)) {
-//            Car car = cars.stream ()
-//                    .filter(
-//                    c -> c.getVin().equals(vin))
-//                    .findFirst().orElse(null);
-//            if (car == null) {
-//                System.out.println("Автомобиль с таким VIN не найден");
-//                return new Car();
-//            }
-//            return car;
-//        }
-//        System.out.println("Некорректный ввод");
-//        return new Car();
-//    }
-//
-//    /**
-//     * Возвращает внутренний список автомобилей без копирования.
-//     *
-//     * @return изменяемый список автомобилей
-//     */
-//    public List<Car> getCars() {
-//        return cars;
-//    }
-//
-//    /**
-//     * Проверяет, доступен ли автомобиль для лизинга.
-//     *
-//     * @param vin VIN-номер автомобиля
-//     * @return {@code true}, если автомобиль найден и имеет статус
-//     * {@link CarStatus#AVAILABLE_FOR_LEASING}, иначе {@code false}
-//     */
-//    public boolean checkStatusOfCar(String vin) {
-//        return  cars.stream()
-//                .anyMatch(car -> car.getVin().equals(vin) && car.getStatusAboutLeasing() == CarStatus.AVAILABLE_FOR_LEASING);
-//    }
-//
-//    /**
-//     * Устанавливает статус автомобиля как находящийся в лизинге
-//     * и сохраняет изменения в файл.
-//     *
-//     * @param vin VIN-номер автомобиля
-//     */
-//    public void setLeasingStatus(String vin) {
-//        Car car = cars.stream()
-//                .filter(v -> v.getVin().equals(vin))
-//                .findFirst()
-//                .get();
-//        car.setStatusAboutLeasing(CarStatus.IN_LEASING);
-//        cars.add(car);
-//        saveList();
-//    }
-//
-//    /**
-//     * Метод удаляет автомобиль из списка всех автомобилей и
-//     * перезаписывает метод
-//     * @param vin - vin искомого автомобиля
-//     */
-//    private void removeCarFromList(String vin) {
-//        Car car = cars.stream()
-//                .filter(x -> x.getVin().equals(vin))
-//                .findFirst()
-//                .orElse(null);
-//        if (car == null) return;
-//        cars.remove(car);
-//        saveList();
-//    }
-//
-//    /**
-//     * Сохраняет текущий список автомобилей в JSON-файл.
-//     */
-//    public void saveList() {
-//
-//        carRepo.saveCarAsync();
-//    }
+
+    public void saveCar(Car car) {
+        submitIo(()-> carsDao.addCar(car));
+    }
 
     /**
      * Возвращает список автомобилей, доступных для лизинга.
@@ -302,8 +221,8 @@ public class CarService {
      */
     public List<Car> getAvailableCars() {
         if (!ensureLoadedOrMessage()) return List.of();
-        return cars.stream()
-                .filter(car -> car.getStatusAboutLeasing() == CarStatus.AVAILABLE_FOR_LEASING)
+        return carsDao.getAvailableCars().stream()
+                .filter(x-> x.getStatusAboutLeasing() == CarStatus.AVAILABLE_FOR_LEASING)
                 .toList();
     }
 }

@@ -33,6 +33,6 @@ public class AutoLeasingApp {
 
         System.out.println("Приложение запущено.");
 
-//        new GeneralMenu();
+        new GeneralMenu();
     }
 }

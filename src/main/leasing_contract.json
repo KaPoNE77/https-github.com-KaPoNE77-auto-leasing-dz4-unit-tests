@@ -546,4 +546,88 @@
     "amount" : 614851.04,
     "status" : "UNPAID"
   } ]
+}, {
+  "number" : 14,
+  "duration" : 3,
+  "downPayment" : 1000,
+  "rate" : 18,
+  "leasingContractStatus" : "ACTIVE",
+  "car" : {
+    "vin" : "JUF12345678QZ9BR6",
+    "brand" : "ауди",
+    "model" : "ку7",
+    "year" : 2021,
+    "price" : 10000.00,
+    "statusAboutLeasing" : "AVAILABLE_FOR_LEASING"
+  },
+  "customer" : {
+    "id" : 1,
+    "name" : "ш ш ш",
+    "passport" : "1234567890",
+    "phone" : "+09876543211"
+  },
+  "payments" : null
+}, {
+  "number" : 15,
+  "duration" : 4,
+  "downPayment" : 5000,
+  "rate" : 18,
+  "leasingContractStatus" : "CLOSED",
+  "car" : {
+    "vin" : "JUF12345678QZ9BR8",
+    "brand" : "q8",
+    "model" : "q8",
+    "year" : 2022,
+    "price" : 15000.00,
+    "statusAboutLeasing" : "AVAILABLE_FOR_LEASING"
+  },
+  "customer" : {
+    "id" : 3,
+    "name" : "ф и о",
+    "passport" : "8197319735",
+    "phone" : "+79100151235"
+  },
+  "payments" : null
+}, {
+  "number" : 16,
+  "duration" : 5,
+  "downPayment" : 3500,
+  "rate" : 18,
+  "leasingContractStatus" : "ACTIVE",
+  "car" : {
+    "vin" : "90AG6789034RFXC1M",
+    "brand" : "RR",
+    "model" : "a1",
+    "year" : 2013,
+    "price" : 8000.00,
+    "statusAboutLeasing" : "AVAILABLE_FOR_LEASING"
+  },
+  "customer" : {
+    "id" : 2,
+    "name" : "а а а",
+    "passport" : "1597534562",
+    "phone" : "+79059059051"
+  },
+  "payments" : null
+}, {
+  "number" : 17,
+  "duration" : 5,
+  "downPayment" : 2784.82,
+  "rate" : 18,
+  "leasingContractStatus" : "ACTIVE",
+  "car" : {
+    "vin" : "KHN0987891TVH45QP",
+    "brand" : "Lada",
+    "model" : "Niva",
+    "year" : 2025,
+    "price" : 11000.00,
+    "statusAboutLeasing" : "AVAILABLE_FOR_LEASING"
+  },
+  "customer" : {
+    "id" : 5,
+    "name" : "а а а",
+    "passport" : "1597534563",
+    "phone" : "+79059059052"
+  },
+  "payments" : null
 } ]

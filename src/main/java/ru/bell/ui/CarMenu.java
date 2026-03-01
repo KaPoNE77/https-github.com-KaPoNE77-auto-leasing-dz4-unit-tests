@@ -68,10 +68,18 @@ public class CarMenu {
         }
     }
 
+    /**
+     * Метод ввода стоимости автомобиля
+     * @return стоимость автомобиля
+     */
     private BigDecimal readBigDecimal() {
         try {
-            return new BigDecimal(scanner.nextLine().trim());
-        } catch (Exception e) {
+            String input = scanner.nextLine();
+            if (input == null) return null;
+            input = input.trim().replace(" ", "")
+                    .replace(",", ".");
+            return new BigDecimal(input);
+        } catch (NumberFormatException e) {
             return null;
         }
     }
@@ -87,24 +95,18 @@ public class CarMenu {
 
         while (running) {
             menuMessage();
-//            Integer choice = scanner.nextInt();
+
             Integer choice = readInt();
             if (choice == null) {
                 System.out.println("Введите число");
                 continue;
             }
-//            scanner.nextLine();
 
             switch (choice) {
                 case 1:
                     contextForAddCar();
                     break;
                 case 2:
-//                    System.out.println("\"СПИСОК АВТОМОБИЛЕЙ: \"");
-//                    List<Car> viewed = carService.viewCars();
-//                    for (int i = 0; i < viewed.size(); i++) {
-//                        System.out.println((i + 1) +  ". " + viewed.get(i));
-//                    }
                     List<Car> viewed = carService.viewCars();
                     if (viewed.isEmpty()) break;
                     for (int i = 0; i < viewed.size(); i++) {
@@ -115,7 +117,7 @@ public class CarMenu {
                     System.out.println("Введите один из параметров: бренд, модель или год");
                     String param = scanner.nextLine();
                     List<Car> searched = carService.searchCar(param);
-                    if (searched.isEmpty()) {
+                    if (searched == null || searched.isEmpty()) {
                         System.out.println("Автомобиль не найден");
                     } else {
                         searched.forEach(System.out::println);
@@ -141,47 +143,14 @@ public class CarMenu {
      * При некорректном вводе VIN метод вызывает сам себя повторно.
      */
     public void contextForAddCar() {
-//        System.out.println("\n=== Добавление нового автомобиля ===");
-//        System.out.println("Введите VIN:");
-//        String vin = scanner.nextLine();
-//        if (!vinValidation(vin)) {
-//            System.out.println("VIN введён некорректно");
-//            contextForAddCar();
-//            return;
-//        }
-//        boolean vinExists = carService.getCars().stream()
-//                .anyMatch(car -> car.getVin().equals(vin));
-//        if (vinExists) {
-//            System.out.println("VIN не уникален");
-//            contextForAddCar();
-//            return;
-//        }
-//        System.out.println("Марка: ");
-//        String brand = scanner.nextLine();
-//        System.out.println("Модель: ");
-//        String model = scanner.nextLine();
-//        System.out.println("Год выпуска: ");
-//        Integer year = scanner.nextInt();
-//        scanner.nextLine();
-//        if (!yearValidation(year)) {
-//            System.out.println("Год введён некорректно");
-//            return;
-//        }
-//        System.out.println("Стоимость");
-//        BigDecimal price = scanner.nextBigDecimal();
-//        Car car = carService.addCar(vin, brand, model, year, price);
-//        System.out.printf(
-//                "Автомобиль добавлен! %s",
-//                car.getStatusAboutLeasing() == CarStatus.AVAILABLE_FOR_LEASING
-//                        ? "Статус: доступен"
-//                        : "В лизинге");
+
         if (!carService.isLoaded()) {
             System.out.println("Данные ещё загружаются, пожалуйста, подождите...");
             return;
         }
 
         while (true) {
-            System.out.println("\\n=== Добавление нового автомобиля ===");
+            System.out.println("\n=== Добавление нового автомобиля ===");
 
             System.out.println("Введите VIN:");
             String vin = scanner.nextLine().trim();
