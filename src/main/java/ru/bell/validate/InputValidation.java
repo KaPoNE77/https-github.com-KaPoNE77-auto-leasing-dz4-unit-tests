@@ -46,7 +46,7 @@ public class InputValidation {
      */
     public static boolean yearValidation(Integer year) {
         if (year == null) return false;
-        int current = Year.now().getValue();
+        int current = Year.now().getValue()-1;
         String s = year.toString();
         //return s.matches("\\d{4}") && year >= 2000 && year <= 2025;
         return year >= 2000 && year <= current;
