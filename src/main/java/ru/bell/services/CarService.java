@@ -225,4 +225,16 @@ public class CarService {
                 .filter(x-> x.getStatusAboutLeasing() == CarStatus.AVAILABLE_FOR_LEASING)
                 .toList();
     }
+
+    /**
+     * Метод удаляет автомобиль из БД
+     * @param vin - VIN автомобиля
+     */
+    public void deleteCar(String vin) {
+        if (!vinValidation(vin)) {
+            System.out.println("Ввели некорректный VIN");
+            return;
+        }
+        carsDao.deleteCarFromBD(vin);
+    }
 }

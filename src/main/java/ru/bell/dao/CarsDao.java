@@ -347,14 +347,12 @@ public class CarsDao {
         String sql = """
                 DELETE FROM cars
                 WHERE vin = ?
-                  AND statusAboutLeasing = ?
+                  AND statusAboutLeasing = 'AVAILABLE_FOR_LEASING'
                 """;
 
-        try (Connection connection = ConnectionManager.getConnection();
-            PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
 
             stmt.setString(1, vin);
-            stmt.setString(2, CarStatus.AVAILABLE_FOR_LEASING.name());
 
             int deleted = stmt.executeUpdate(); // указываем, сколько срок удалили
 
@@ -367,7 +365,7 @@ public class CarsDao {
             System.out.println("Автомобиль удалён");
             return true;
         } catch (SQLException e) {
-            throw new RuntimeException ("Ошибка удаления автомобиля из БД", e);
+            throw new RuntimeException ("Ошибка удаления автомобиля из БД, автомобиль либо нет в наличии, либо он в лизинге", e);
         }
     }
 }

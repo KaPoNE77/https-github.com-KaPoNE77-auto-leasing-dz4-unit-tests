@@ -55,6 +55,7 @@ public class CarMenu {
                 1. Добавить автомобиль
                 2. Список всех автомобилей
                 3. Поиск по критериям
+                4. Удаление автомобиля
                 0. Назад
                   Выберите действие:
                 """);
@@ -122,6 +123,11 @@ public class CarMenu {
                     } else {
                         searched.forEach(System.out::println);
                     }
+                    break;
+                case 4:
+                    System.out.println("Введите VIN автомобиля");
+                    String vinCar = scanner.nextLine().trim();
+                    carService.deleteCar(vinCar);
                     break;
                 case 0:
                     running = false;

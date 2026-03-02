@@ -179,8 +179,7 @@ public class CustomersDao {
                 WHERE name = ?
                 """;
 
-        try (Connection connection = ConnectionManager.getConnection();
-            PreparedStatement stmt = connection.prepareStatement(sql)) {
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
                 stmt.setString(1, name);
 
                 int deletedCust = stmt.executeUpdate(); // указываем, сколько строк удалили
