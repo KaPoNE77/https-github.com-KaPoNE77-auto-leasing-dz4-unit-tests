@@ -31,7 +31,6 @@ public class CarService {
 
 //    private final CopyOnWriteArrayList<Car> cars = new CopyOnWriteArrayList<>();
     private final AtomicBoolean loaded = new AtomicBoolean(false);
-
     private final CarsDao carsDao;
 
     /**
@@ -40,21 +39,45 @@ public class CarService {
     private final String path_to_car_file = "src/main/cars.json";
 
     /**
+     * Прод-конструктор
+     */
+    public CarService() {
+        this(new CarsDao(getConnection()), true);
+    }
+
+    /**
+     * Конструктор для тестов/DI
+     * @param carsDao
+     */
+    public CarService(CarsDao carsDao) {
+        this(carsDao, false); // т.к. в тестах не нужен loader-thread
+    }
+
+    /**
      * Создаёт экземпляр сервиса автомобилей.
      * <p>
      * При инициализации загружает список автомобилей
      * из JSON-файла.
      */
-    public CarService() {
+    private CarService(CarsDao carsDao, boolean startLoader) {
+        this.carsDao = carsDao;
 
-        this.carsDao = new CarsDao(getConnection());
+        if (startLoader) {
+            startLoaderThread();
+        } else {
+            loaded.set(true); // чтобы ensureLoadedOrMessage не мешал в тестах
+        }
+    }
 
-        // Thread + Runnable (по заданию)
-        Thread loader = new Thread(new Runnable() {
-            @Override
-            public void run() {
-//                List<Car> data = readJsonArray(path_to_car_file, Car.class);
-//                cars.addAll(data);
+    /**
+     * Приватный метод для многопоточки
+     */
+    private void startLoaderThread() {
+        Thread loader = new Thread(() -> {
+            try {
+                // List<Car> data = readJsonArray(path_to_car_file, Car.class);
+                // cars.addAll(data);
+            } finally {
                 loaded.set(true);
             }
         }, "cars-loader");
@@ -237,4 +260,5 @@ public class CarService {
         }
         carsDao.deleteCarFromBD(vin);
     }
+
 }

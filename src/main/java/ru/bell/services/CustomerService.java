@@ -39,20 +39,48 @@ public class CustomerService {
      */
     private final String path_to_customer_file = "src/main/customer.json";
 
+
+    /**
+     * Прод-конструктор
+     */
+    public CustomerService() {
+        this(new CustomersDao(getConnection()), true);
+    }
+
+    /**
+     * Конструктор для тестов/DI
+     * @param customersDao
+     */
+    public CustomerService(CustomersDao customersDao) {
+        this(customersDao, false);
+    }
+
     /**
      * Создаёт экземпляр сервиса клиентов.
      * <p>
      * При инициализации загружает список клиентов
      * из JSON-файла.
      */
-    public CustomerService() {
+    public CustomerService(CustomersDao customersDao, boolean startLoader) {
+        this.customersDao = customersDao;
+        if (startLoader) {
+            startLoaderThreadCustomer();
+        } else {
+            loaded.set(true);// чтобы ensureLoadedOrMessage не мешал в тестах
+        }
+    }
 
-        this.customersDao = new CustomersDao(getConnection());
-
+    /**
+     * Приватный метод для многопоточки
+     */
+    private void startLoaderThreadCustomer() {
         Thread loader = new Thread(() -> {
+            try {
 //            List<Customer> data = readJsonArray(path_to_customer_file, Customer.class);
 //            customers.addAll(data);
-            loaded.set(true);
+            } finally {
+                loaded.set(true);
+            }
         }, "customer-loader");
         loader.start();
 //        customers = readJsonArray(path_to_customer_file, Customer.class);
